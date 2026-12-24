@@ -34,6 +34,22 @@ def solve(board):
             om[pos]=m
             rm[pos]=m & 0x3F000  # row 2 = bits 12..17
         occ_masks.append(om); row2_masks.append(rm)
+    # Precomputed legal moves per vehicle per position: (npos, probe_bit, new_occ_mask)
+    moves=[]
+    for _i,(r0,c0,L,h) in enumerate(info):
+        _mt={}
+        for _pos in occ_masks[_i]:
+            _r,_c=divmod(_pos,6); _lst=[]
+            if h:
+                for _nc in (_c-1,_c+1):
+                    if _nc<0 or _nc+L>6: continue
+                    _lst.append((_r*6+_nc, 1<<((_r*6)+(_nc+L-1 if _nc>_c else _nc)), occ_masks[_i][_r*6+_nc]))
+            else:
+                for _nr in (_r-1,_r+1):
+                    if _nr<0 or _nr+L>6: continue
+                    _lst.append((_nr*6+_c, 1<<(((_nr+L-1 if _nr>_r else _nr)*6)+_c), occ_masks[_i][_nr*6+_c]))
+            _mt[_pos]=_lst
+        moves.append(_mt)
     A_len=info[0][2]
     def is_goal(state):
         return state[0]%6 + A_len - 1 == 5
@@ -62,28 +78,13 @@ def solve(board):
         f,_,g,state,occ=heapq.heappop(heap)
         if best.get(state,10**9)<g: continue
         if is_goal(state): return g
-        for i,inf in enumerate(info):
-            r0,c0,L,h=inf
-            sr,sc=divmod(state[i],6)
-            if h:
-                for nc in (sc-1, sc+1):
-                    if nc<0 or nc+L>6: continue
-                    # only the cell just past the far end must be free
-                    probe=1<<((sr*6)+(nc+L-1 if nc>sc else nc))
-                    if occ & probe: continue
-                    ns=list(state); ns[i]=sr*6+nc; ns=tuple(ns)
-                    if g+1<best.get(ns,10**9):
-                        best[ns]=g+1
-                        heapq.heappush(heap,(g+1+heuristic(ns), -(g+1), g+1, ns, occ & ~occ_masks[i][state[i]] | occ_masks[i][ns[i]]))
-            else:
-                for nr in (sr-1, sr+1):
-                    if nr<0 or nr+L>6: continue
-                    probe=1<<(((nr+L-1 if nr>sr else nr)*6)+sc)
-                    if occ & probe: continue
-                    ns=list(state); ns[i]=nr*6+sc; ns=tuple(ns)
-                    if g+1<best.get(ns,10**9):
-                        best[ns]=g+1
-                        heapq.heappush(heap,(g+1+heuristic(ns), -(g+1), g+1, ns, occ & ~occ_masks[i][state[i]] | occ_masks[i][ns[i]]))
+        for i in range(len(info)):
+            for npos, probe, nmask in moves[i].get(state[i], ()): 
+                if occ & probe: continue
+                ns=list(state); ns[i]=npos; ns=tuple(ns)
+                if g+1<best.get(ns,10**9):
+                    best[ns]=g+1
+                    heapq.heappush(heap,(g+1+heuristic(ns), -(g+1), g+1, ns, occ & ~occ_masks[i][state[i]] | nmask))
     return -1
 os.makedirs(O,exist_ok=True)
 for f in sorted(os.listdir(I)):
