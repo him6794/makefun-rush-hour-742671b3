@@ -63,7 +63,7 @@ def solve(board):
     def heuristic(state):
         ar,ac=divmod(state[0],6)
         if ar!=2: return 0
-        region=_REGION.get(ac,0)
+        region=_REGION[ac]
         if not region: return 0
         cnt=0
         for i in _ROW2:
