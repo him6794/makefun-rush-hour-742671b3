@@ -55,13 +55,13 @@ def solve(board):
     start=tuple(inf[0]*6+inf[1] for inf in info)
     if is_goal(start): return 0
     best={start:0}
-    heap=[(heuristic(start), 0, 0, start)]
+    _occ=0
+    for _i in range(len(info)): _occ|=occ_masks[_i][start[_i]]
+    heap=[(heuristic(start), 0, 0, start, _occ)]
     while heap:
-        f,_,g,state=heapq.heappop(heap)
+        f,_,g,state,occ=heapq.heappop(heap)
         if best.get(state,10**9)<g: continue
         if is_goal(state): return g
-        occ=0
-        for i in range(len(info)): occ|=occ_masks[i][state[i]]
         for i,inf in enumerate(info):
             r0,c0,L,h=inf
             sr,sc=divmod(state[i],6)
@@ -74,7 +74,7 @@ def solve(board):
                     ns=list(state); ns[i]=sr*6+nc; ns=tuple(ns)
                     if g+1<best.get(ns,10**9):
                         best[ns]=g+1
-                        heapq.heappush(heap,(g+1+heuristic(ns), -(g+1), g+1, ns))
+                        heapq.heappush(heap,(g+1+heuristic(ns), -(g+1), g+1, ns, occ & ~occ_masks[i][state[i]] | occ_masks[i][ns[i]]))
             else:
                 for nr in (sr-1, sr+1):
                     if nr<0 or nr+L>6: continue
@@ -83,7 +83,7 @@ def solve(board):
                     ns=list(state); ns[i]=nr*6+sc; ns=tuple(ns)
                     if g+1<best.get(ns,10**9):
                         best[ns]=g+1
-                        heapq.heappush(heap,(g+1+heuristic(ns), -(g+1), g+1, ns))
+                        heapq.heappush(heap,(g+1+heuristic(ns), -(g+1), g+1, ns, occ & ~occ_masks[i][state[i]] | occ_masks[i][ns[i]]))
     return -1
 os.makedirs(O,exist_ok=True)
 for f in sorted(os.listdir(I)):
