@@ -37,7 +37,7 @@ def solve(board):
     # Precomputed legal moves per vehicle per position: (npos, probe_bit, new_occ_mask)
     moves=[]
     for _i,(r0,c0,L,h) in enumerate(info):
-        _mt={}
+        _mt=[()]*36
         for _pos in range(36):
             if not occ_masks[_i][_pos]: continue
             _r,_c=divmod(_pos,6); _lst=[]
@@ -49,7 +49,7 @@ def solve(board):
                 for _nr in (_r-1,_r+1):
                     if _nr<0 or _nr+L>6: continue
                     _lst.append((_nr*6+_c, 1<<(((_nr+L-1 if _nr>_r else _nr)*6)+_c), occ_masks[_i][_nr*6+_c]))
-            _mt[_pos]=_lst
+            if _lst: _mt[_pos]=_lst
         moves.append(_mt)
     A_len=info[0][2]
     def is_goal(state):
@@ -74,19 +74,21 @@ def solve(board):
     best={start:0}
     _occ=0
     for _i in range(len(info)): _occ|=occ_masks[_i][start[_i]]
-    heap=[(heuristic(start), 0, 0, start, _occ)]
+    _h0=heuristic(start)
+    heap=[(_h0, 0, 0, start, _occ, _h0)]
     _pop=heapq.heappop; _push=heapq.heappush; _get=best.get; _INF=1<<30; _n=len(info)
     while heap:
-        f,_,g,state,occ=_pop(heap)
+        f,_,g,state,occ,hh=_pop(heap)
         if _get(state,_INF)<g: continue
         if is_goal(state): return g
         for i in range(_n):
-            for npos, probe, nmask in moves[i].get(state[i], ()):
+            for npos, probe, nmask in moves[i][state[i]]:
                 if occ & probe: continue
-                ns=list(state); ns[i]=npos; ns=tuple(ns)
+                ns=state[:i]+(npos,)+state[i+1:]
                 if g+1<_get(ns,_INF):
                     best[ns]=g+1
-                    _push(heap,(g+1+heuristic(ns), -(g+1), g+1, ns, occ & ~occ_masks[i][state[i]] | nmask))
+                    _nh=heuristic(ns) if i==0 else hh
+                    _push(heap,(g+1+_nh, -(g+1), g+1, ns, occ & ~occ_masks[i][state[i]] | nmask, _nh))
     return -1
 os.makedirs(O,exist_ok=True)
 for f in sorted(os.listdir(I)):
