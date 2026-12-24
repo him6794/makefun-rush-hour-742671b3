@@ -76,7 +76,7 @@ def solve(board):
     for _i in range(len(info)): _occ|=occ_masks[_i][start[_i]]
     _h0=heuristic(start)
     heap=[(_h0, 0, 0, start, _occ, _h0)]
-    _pop=heapq.heappop; _push=heapq.heappush; _get=best.get; _INF=1<<30; _n=len(info)
+    _pop=heapq.heappop; _push=heapq.heappush; _get=best.get; _INF=1<<30; _n=len(info); _om=occ_masks
     while heap:
         f,_,g,state,occ,hh=_pop(heap)
         if _get(state,_INF)<g: continue
@@ -88,7 +88,7 @@ def solve(board):
                 if g+1<_get(ns,_INF):
                     best[ns]=g+1
                     _nh=heuristic(ns) if i==0 else hh
-                    _push(heap,(g+1+_nh, -(g+1), g+1, ns, occ & ~occ_masks[i][state[i]] | nmask, _nh))
+                    _push(heap,(g+1+_nh, -(g+1), g+1, ns, occ & ~_om[i][state[i]] | nmask, _nh))
     return -1
 os.makedirs(O,exist_ok=True)
 for f in sorted(os.listdir(I)):
