@@ -19,7 +19,6 @@ def solve(board):
     veh=parse(board)
     letters=sorted(veh)
     info=[veh[ch] for ch in letters]
-    # Precompute per-vehicle occupancy mask (36-bit) and row-2 mask for each legal head position.
     occ_masks=[]; row2_masks=[]
     for r0,c0,L,h in info:
         om=[0]*36; rm=[0]*36
@@ -32,9 +31,8 @@ def solve(board):
                 rr=r+d if not h else r; cc=c+d if h else c
                 m|=1<<(rr*6+cc)
             om[pos]=m
-            rm[pos]=m & 0x3F000  # row 2 = bits 12..17
+            rm[pos]=m & 0x3F000
         occ_masks.append(om); row2_masks.append(rm)
-    # Precomputed legal moves per vehicle per position: (npos, probe_bit, new_occ_mask)
     moves=[]
     for _i,(r0,c0,L,h) in enumerate(info):
         _mt=[()]*36
@@ -52,8 +50,6 @@ def solve(board):
             if _lst: _mt[_pos]=_lst
         moves.append(_mt)
     A_len=info[0][2]
-    def is_goal(state):
-        return state[0]%6 + A_len - 1 == 5
     _REGION={}
     for _ac in range(6):
         _m=0
@@ -61,34 +57,37 @@ def solve(board):
         _REGION[_ac]=_m
     _ROW2=[i for i in range(1,len(info)) if any(row2_masks[i])]
     def heuristic(state):
-        ar,ac=divmod(state[0],6)
-        if ar!=2: return 0
-        region=_REGION[ac]
+        ap=state & 63
+        if ap//6 != 2: return 0
+        region=_REGION[ap % 6]
         if not region: return 0
         cnt=0
         for i in _ROW2:
-            if row2_masks[i][state[i]] & region: cnt+=1
+            if row2_masks[i][(state >> (6*i)) & 63] & region: cnt+=1
         return cnt
-    start=tuple(inf[0]*6+inf[1] for inf in info)
-    if is_goal(start): return 0
+    start=0
+    for _i,inf in enumerate(info): start |= (inf[0]*6+inf[1]) << (6*_i)
+    if (start & 63) % 6 + A_len - 1 == 5: return 0
     best={start:0}
     _occ=0
-    for _i in range(len(info)): _occ|=occ_masks[_i][start[_i]]
+    for _i in range(len(info)): _occ|=occ_masks[_i][(start >> (6*_i)) & 63]
     _h0=heuristic(start)
     heap=[(_h0, 0, 0, start, _occ, _h0)]
     _pop=heapq.heappop; _push=heapq.heappush; _get=best.get; _INF=1<<30; _n=len(info); _om=occ_masks; _mv=moves
+    _shifts=[6*i for i in range(_n)]
     while heap:
         f,_,g,state,occ,hh=_pop(heap)
         if _get(state,_INF)<g: continue
-        if is_goal(state): return g
+        if (state & 63) % 6 + A_len - 1 == 5: return g
         for i in range(_n):
-            for npos, probe, nmask in _mv[i][state[i]]:
+            sh=_shifts[i]; cur=(state >> sh) & 63
+            for npos, probe, nmask in _mv[i][cur]:
                 if occ & probe: continue
-                ns=state[:i]+(npos,)+state[i+1:]
+                ns=(state & ~(63 << sh)) | (npos << sh)
                 if g+1<_get(ns,_INF):
                     best[ns]=g+1
                     _nh=heuristic(ns) if i==0 else hh
-                    _push(heap,(g+1+_nh, -(g+1), g+1, ns, occ & ~_om[i][state[i]] | nmask, _nh))
+                    _push(heap,(g+1+_nh, -(g+1), g+1, ns, occ & ~_om[i][cur] | nmask, _nh))
     return -1
 os.makedirs(O,exist_ok=True)
 for f in sorted(os.listdir(I)):
