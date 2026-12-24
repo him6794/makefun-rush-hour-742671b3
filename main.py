@@ -76,13 +76,13 @@ def solve(board):
     for _i in range(len(info)): _occ|=occ_masks[_i][start[_i]]
     _h0=heuristic(start)
     heap=[(_h0, 0, 0, start, _occ, _h0)]
-    _pop=heapq.heappop; _push=heapq.heappush; _get=best.get; _INF=1<<30; _n=len(info); _om=occ_masks
+    _pop=heapq.heappop; _push=heapq.heappush; _get=best.get; _INF=1<<30; _n=len(info); _om=occ_masks; _mv=moves
     while heap:
         f,_,g,state,occ,hh=_pop(heap)
         if _get(state,_INF)<g: continue
         if is_goal(state): return g
         for i in range(_n):
-            for npos, probe, nmask in moves[i][state[i]]:
+            for npos, probe, nmask in _mv[i][state[i]]:
                 if occ & probe: continue
                 ns=state[:i]+(npos,)+state[i+1:]
                 if g+1<_get(ns,_INF):
