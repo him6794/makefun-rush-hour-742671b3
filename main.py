@@ -42,11 +42,11 @@ def solve(board):
             if h:
                 for _nc in (_c-1,_c+1):
                     if _nc<0 or _nc+L>6: continue
-                    _lst.append((_r*6+_nc, 1<<((_r*6)+(_nc+L-1 if _nc>_c else _nc)), occ_masks[_i][_r*6+_nc]))
+                    _lst.append((_r*6+_nc, 1<<((_r*6)+(_nc+L-1 if _nc>_c else _nc)), occ_masks[_i][_r*6+_nc], (_r*6+_nc) << (6*_i)))
             else:
                 for _nr in (_r-1,_r+1):
                     if _nr<0 or _nr+L>6: continue
-                    _lst.append((_nr*6+_c, 1<<(((_nr+L-1 if _nr>_r else _nr)*6)+_c), occ_masks[_i][_nr*6+_c]))
+                    _lst.append((_nr*6+_c, 1<<(((_nr+L-1 if _nr>_r else _nr)*6)+_c), occ_masks[_i][_nr*6+_c], (_nr*6+_c) << (6*_i)))
             if _lst: _mt[_pos]=_lst
         moves.append(_mt)
     A_len=info[0][2]
@@ -74,20 +74,22 @@ def solve(board):
     _h0=heuristic(start)
     heap=[(_h0, 0, 0, start, _occ, _h0)]
     _pop=heapq.heappop; _push=heapq.heappush; _get=best.get; _INF=1<<30; _n=len(info); _om=occ_masks; _mv=moves
-    _shifts=[6*i for i in range(_n)]
+    _shifts=[6*i for i in range(_n)]; _clr=[~(63 << s) for s in _shifts]
     while heap:
         f,_,g,state,occ,hh=_pop(heap)
         if _get(state,_INF)<g: continue
         if (state & 63) % 6 + A_len - 1 == 5: return g
+        g1=g+1
         for i in range(_n):
             sh=_shifts[i]; cur=(state >> sh) & 63
-            for npos, probe, nmask in _mv[i][cur]:
+            mv_i=_mv[i][cur]; om_i=_om[i][cur]
+            for _npos, probe, nmask, setpart in mv_i:
                 if occ & probe: continue
-                ns=(state & ~(63 << sh)) | (npos << sh)
-                if g+1<_get(ns,_INF):
-                    best[ns]=g+1
+                ns=(state & _clr[i]) | setpart
+                if g1<_get(ns,_INF):
+                    best[ns]=g1
                     _nh=heuristic(ns) if i==0 else hh
-                    _push(heap,(g+1+_nh, -(g+1), g+1, ns, occ & ~_om[i][cur] | nmask, _nh))
+                    _push(heap,(g1+_nh, -g1, g1, ns, occ & ~om_i | nmask, _nh))
     return -1
 os.makedirs(O,exist_ok=True)
 for f in sorted(os.listdir(I)):
