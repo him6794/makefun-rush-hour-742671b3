@@ -65,9 +65,10 @@ def solve(board):
         for i in _ROW2:
             if row2_masks[i][(state >> (6*i)) & 63] & region: cnt+=1
         return cnt
+    _exit_pos = 12 + 6 - A_len
     start=0
     for _i,inf in enumerate(info): start |= (inf[0]*6+inf[1]) << (6*_i)
-    if (start & 63) % 6 + A_len - 1 == 5: return 0
+    if (start & 63) == _exit_pos: return 0
     best={start:0}
     _occ=0
     for _i in range(len(info)): _occ|=occ_masks[_i][(start >> (6*_i)) & 63]
@@ -78,7 +79,7 @@ def solve(board):
     while heap:
         f,_,g,state,occ,hh=_pop(heap)
         if _get(state,_INF)<g: continue
-        if (state & 63) % 6 + A_len - 1 == 5: return g
+        if (state & 63) == _exit_pos: return g
         g1=g+1
         for i in range(_n):
             sh=_shifts[i]; cur=(state >> sh) & 63
