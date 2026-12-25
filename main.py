@@ -64,7 +64,7 @@ def solve(board):
         cnt=0
         for i in _ROW2:
             if row2_masks[i][(state >> (6*i)) & 63] & region: cnt+=1
-        return cnt
+        return cnt + (18 - A_len - (ap % 6))
     _exit_pos = 12 + 6 - A_len
     start=0
     for _i,inf in enumerate(info): start |= (inf[0]*6+inf[1]) << (6*_i)
