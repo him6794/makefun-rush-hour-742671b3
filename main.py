@@ -15,12 +15,12 @@ def parse(board):
                 while r+L<6 and board[r+L][c]==ch: L+=1
                 veh[ch]=(r,c,L,False)
     return veh
-def solve(board):
-    veh=parse(board)
-    letters=sorted(veh)
-    info=[veh[ch] for ch in letters]
-    occ_masks=[]; row2_masks=[]
-    for r0,c0,L,h in info:
+_MASK_CACHE={}
+_MOVE_CACHE={}
+def _masks_for(L, h):
+    key=(L, h)
+    hit=_MASK_CACHE.get(key)
+    if hit is None:
         om=[0]*36; rm=[0]*36
         for pos in range(36):
             r,c=divmod(pos,6)
@@ -32,22 +32,36 @@ def solve(board):
                 m|=1<<(rr*6+cc)
             om[pos]=m
             rm[pos]=m & 0x3F000
-        occ_masks.append(om); row2_masks.append(rm)
+        hit=(om, rm)
+        _MASK_CACHE[key]=hit
+    return hit
+def solve(board):
+    veh=parse(board)
+    letters=sorted(veh)
+    info=[veh[ch] for ch in letters]
+    occ_masks=[]; row2_masks=[]
+    for _r0,_c0,L,h in info:
+        _om, _rm = _masks_for(L, h)
+        occ_masks.append(_om); row2_masks.append(_rm)
     moves=[]
-    for _i,(r0,c0,L,h) in enumerate(info):
-        _mt=[()]*36
-        for _pos in range(36):
-            if not occ_masks[_i][_pos]: continue
-            _r,_c=divmod(_pos,6); _lst=[]
-            if h:
-                for _nc in (_c-1,_c+1):
-                    if _nc<0 or _nc+L>6: continue
-                    _lst.append((_r*6+_nc, 1<<((_r*6)+(_nc+L-1 if _nc>_c else _nc)), occ_masks[_i][_r*6+_nc], (_r*6+_nc) << (6*_i)))
-            else:
-                for _nr in (_r-1,_r+1):
-                    if _nr<0 or _nr+L>6: continue
-                    _lst.append((_nr*6+_c, 1<<(((_nr+L-1 if _nr>_r else _nr)*6)+_c), occ_masks[_i][_nr*6+_c], (_nr*6+_c) << (6*_i)))
-            if _lst: _mt[_pos]=_lst
+    for _i,(_r0,_c0,L,h) in enumerate(info):
+        _key=(L, h, _i)
+        _mt=_MOVE_CACHE.get(_key)
+        if _mt is None:
+            _mt=[()]*36
+            for _pos in range(36):
+                if not occ_masks[_i][_pos]: continue
+                _r,_c=divmod(_pos,6); _lst=[]
+                if h:
+                    for _nc in (_c-1,_c+1):
+                        if _nc<0 or _nc+L>6: continue
+                        _lst.append((_r*6+_nc, 1<<((_r*6)+(_nc+L-1 if _nc>_c else _nc)), occ_masks[_i][_r*6+_nc], (_r*6+_nc) << (6*_i)))
+                else:
+                    for _nr in (_r-1,_r+1):
+                        if _nr<0 or _nr+L>6: continue
+                        _lst.append((_nr*6+_c, 1<<(((_nr+L-1 if _nr>_r else _nr)*6)+_c), occ_masks[_i][_nr*6+_c], (_nr*6+_c) << (6*_i)))
+                if _lst: _mt[_pos]=_lst
+            _MOVE_CACHE[_key]=_mt
         moves.append(_mt)
     A_len=info[0][2]
     _REGION={}
