@@ -90,12 +90,15 @@ def solve(board):
     heap=[(_h0, 0, 0, start, _occ, _h0)]
     _pop=heapq.heappop; _push=heapq.heappush; _get=best.get; _INF=1<<30; _n=len(info); _om=occ_masks; _mv=moves
     _shifts=[6*i for i in range(_n)]; _clr=[~(63 << s) for s in _shifts]
+    # Expand A first, then vehicles that can block row 2 (the exit lane),
+    # then the rest: exit-relevant moves are tried before irrelevant ones.
+    _ORDER=[0]+_ROW2+[i for i in range(1,_n) if i not in _ROW2]
     while heap:
         f,_,g,state,occ,hh=_pop(heap)
         if _get(state,_INF)<g: continue
         if (state & 63) == _exit_pos: return g
         g1=g+1
-        for i in range(_n):
+        for i in _ORDER:
             sh=_shifts[i]; cur=(state >> sh) & 63
             mv_i=_mv[i][cur]; om_i=_om[i][cur]
             for _npos, probe, nmask, setpart in mv_i:
