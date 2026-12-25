@@ -17,23 +17,32 @@ def parse(board):
     return veh
 _MASK_CACHE={}
 _MOVE_CACHE={}
+# Occupancy masks for every legal placement of a vehicle of length L
+# (horizontal when h is true, vertical otherwise): om[pos] is the 36-bit
+# mask of the cells it covers, rm[pos] the part of that mask on row 2
+# (the exit lane). Both depend only on (L, h), so they are cached and
+# shared by every vehicle of that shape and every board in the file.
 def _masks_for(L, h):
-    key=(L, h)
-    hit=_MASK_CACHE.get(key)
+    key = (L, h)
+    hit = _MASK_CACHE.get(key)
     if hit is None:
-        om=[0]*36; rm=[0]*36
+        om = [0]*36
+        rm = [0]*36
         for pos in range(36):
-            r,c=divmod(pos,6)
-            if h and c+L>6: continue
-            if not h and r+L>6: continue
-            m=0
+            r, c = divmod(pos, 6)
+            if h and c + L > 6:
+                continue  # horizontal vehicle would run off the board
+            if not h and r + L > 6:
+                continue  # vertical vehicle would run off the board
+            m = 0
             for d in range(L):
-                rr=r+d if not h else r; cc=c+d if h else c
-                m|=1<<(rr*6+cc)
-            om[pos]=m
-            rm[pos]=m & 0x3F000
-        hit=(om, rm)
-        _MASK_CACHE[key]=hit
+                rr = r + d if not h else r
+                cc = c + d if h else c
+                m |= 1 << (rr * 6 + cc)
+            om[pos] = m
+            rm[pos] = m & 0x3F000  # keep only the row-2 cells
+        hit = (om, rm)
+        _MASK_CACHE[key] = hit
     return hit
 def _build_moves(info, occ_masks):
     moves = []
